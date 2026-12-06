@@ -52,10 +52,10 @@ def _ensure_corpus(config: MicroGPTConfig) -> list[str]:
 
 class Value:
     __slots__ = (
-        "data",
-        "grad",
         "_children",
         "_local_grads",
+        "data",
+        "grad",
     )
 
     def __init__(self, data, children=(), local_grads=()):
@@ -119,12 +119,12 @@ class Value:
         build_topo(self)
         self.grad = 1
         for v in reversed(topo):
-            for child, local_grad in zip(v._children, v._local_grads):
+            for child, local_grad in zip(v._children, v._local_grads, strict=False):
                 child.grad += local_grad * v.grad
 
 
 def linear(x, w):
-    return [sum(wi * xi for wi, xi in zip(wo, x)) for wo in w]
+    return [sum(wi * xi for wi, xi in zip(wo, x, strict=False)) for wo in w]
 
 
 def softmax(logits):
@@ -182,7 +182,7 @@ def gpt(
 ):
     tok_emb = state_dict["wte"][token_id]
     pos_emb = state_dict["wpe"][pos_id]
-    x = [t + p for t, p in zip(tok_emb, pos_emb)]
+    x = [t + p for t, p in zip(tok_emb, pos_emb, strict=False)]
     x = rmsnorm(x)
 
     for li in range(n_layer):
@@ -210,13 +210,13 @@ def gpt(
             ]
             x_attn.extend(head_out)
         x = linear(x_attn, state_dict[f"layer{li}.attn_wo"])
-        x = [a + b for a, b in zip(x, x_residual)]
+        x = [a + b for a, b in zip(x, x_residual, strict=False)]
         x_residual = x
         x = rmsnorm(x)
         x = linear(x, state_dict[f"layer{li}.mlp_fc1"])
         x = [xi.relu() for xi in x]
         x = linear(x, state_dict[f"layer{li}.mlp_fc2"])
-        x = [a + b for a, b in zip(x, x_residual)]
+        x = [a + b for a, b in zip(x, x_residual, strict=False)]
 
     return linear(x, state_dict["lm_head"])
 

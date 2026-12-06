@@ -2,10 +2,10 @@
 name = "microgpt-name-gen"
 description = "A minimal gpt-based name generator"
 readme = { file = "README.md", content-type = "text/markdown" }
-requires-python = "==3.13.*"
+requires-python = "==3.15.*"
 dependencies = [
-    "rich>=13.0,<15",
-    "typer>=0.12,<0.20",
+    "rich>=13.0",
+    "typer>=0.27.3",
 ]
 version = "0.0.0"
 
@@ -13,46 +13,57 @@ version = "0.0.0"
 microgpt-name-gen = "microgpt_name_gen.cli:main"
 
 [dependency-groups]
+# Lower bounds only: exact versions are pinned in uv.lock (and bumped by Dependabot).
 dev = [
-    "commitizen==4.13.0",
-    "importlib-metadata==8.7.1",
-    "pre-commit==4.5.1",
-    "pytest-cov==7.0.0",
-    "pytest==9.0.2",
-    "ruff==0.14.14",
-    "ty==0.0.14",
-    "typing-extensions==4.15.0",
-
+    "commitizen>=4.19.3",
+    "pre-commit>=4.7.0",
+    "pytest-cov>=7.1.0",
+    "pytest>=9.1.1",
+    "ruff>=0.17.3",
+    "ty>=0.0.92",
 ]
 
 [tool.uv]
-required-version = ">=0.8.0"
-native-tls = true # Use the system TLS library
+required-version = ">=0.13.0"
+system-certs = true # Use the system certificate store
 
 [build-system]
-requires = ["uv_build>=0.8.11,<0.9.0"]
+requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
 
 [project.urls]
 "Homepage" = "https://github.com/dvatvani/microgpt-name-gen"
 "Source" = "https://github.com/dvatvani/microgpt-name-gen"
 
-[tool.pytest.ini_options]
+[tool.pytest]
 testpaths = ["tests"]
+# Error on unknown markers/config keys and treat unexpected xfail passes as failures
+strict = true
 addopts = [
-    "--cov=src/",
-    "--cov-report=xml",
+    "-ra",
+    "--cov=microgpt_name_gen",
     "--cov-report=term-missing",
-    "--junitxml=report.xml",
-]
-# https://stackoverflow.com/a/50610630
-pythonpath = [
-  ".",
-  "src"
 ]
 
-[tool.ruff]
-respect-gitignore = true
+[tool.coverage.run]
+branch = true
+
+[tool.ruff.lint]
+# Defaults (pycodestyle errors, pyflakes) plus import sorting, pyupgrade, bugbear,
+# simplifications, ruff-specific, pytest-style and comprehension rules.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT", "C4"]
+# Line length is left to the formatter.
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Typer declares CLI options via function-call defaults
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
 
 [tool.commitizen]
 version_provider = "uv"
+tag_format = "v$version"
+# Annotated tags are what `git push --follow-tags` (in `just release`) pushes
+annotated_tag = true
+# Stay on 0.x until you deliberately bump to 1.0.0 (`just release --increment MAJOR`)
+major_version_zero = true
+update_changelog_on_bump = true
